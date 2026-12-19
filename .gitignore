@@ -7,3 +7,5 @@ generated_images/
 .dev.vars*
 .wrangler/
 *.secret
+data/
+*.sqlite*

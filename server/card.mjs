@@ -1,6 +1,6 @@
 // The build inserts the self-contained card. Secrets are supplied at runtime.
-const page = __CARD_HTML__;
-const inbox = __ADMIN_HTML__;
+const page = /*__CARD_HTML__*/null;
+const inbox = /*__ADMIN_HTML__*/null;
 const headers = {
   'Cache-Control':'private, no-store',
   'Referrer-Policy':'no-referrer',
@@ -48,7 +48,7 @@ async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   if ((path==='/' || path==='/index.html') && ['GET','HEAD'].includes(request.method)) {
-    return new Response(request.method==='HEAD' ? null : page,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
+    return new Response(request.method==='HEAD' ? null : (page ?? env.PAGE),{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
   }
   if (!env.DB || !env.DATA_KEY || !env.INBOX_TOKEN) return result(503);
   const now = Date.now();
@@ -71,15 +71,20 @@ async function handle(request, env) {
     return previous ? result(200,{ok:true}) : result(429);
   }
   if(path==='/admin' || path.startsWith('/admin/')) {
-    // Only the hosting gateway can supply the verified identity headers.
-    const email = request.headers.get('oai-authenticated-user-email')?.toLowerCase();
-    const authenticated = request.headers.get('oai-authenticated-user-id') && email;
-    if(!authenticated && path==='/admin' && request.method==='GET') {
-      return new Response(null,{status:302,headers:{...headers,Location:'/signin-with-chatgpt?return_to=%2Fadmin'}});
+    // A standalone server supplies a verified decision. Only the hosted
+    // Worker uses identity headers supplied by its trusted gateway.
+    if (env.standalone) {
+      if (!env.ownerVerified) return result(403);
+    } else {
+      const email = request.headers.get('oai-authenticated-user-email')?.toLowerCase();
+      const authenticated = request.headers.get('oai-authenticated-user-id') && email;
+      if(!authenticated && path==='/admin' && request.method==='GET') {
+        return new Response(null,{status:302,headers:{...headers,Location:'/signin-with-chatgpt?return_to=%2Fadmin'}});
+      }
+      if(!authenticated || email!==env.INBOX_OWNER) return result(403);
     }
-    if(!authenticated || email!==env.INBOX_OWNER) return result(403);
     if(path==='/admin' && request.method==='GET') {
-      return new Response(inbox,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
+      return new Response(inbox ?? env.INBOX,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
     }
     if(path==='/admin/items' && request.method==='GET') {
       const [,list] = await env.DB.batch([

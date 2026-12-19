@@ -3,5 +3,14 @@
   "version": "0.2.0",
   "private": true,
   "description": "A birthday card from Sweetie",
-  "scripts": { "dev": "python3 -m http.server 4173 --bind 127.0.0.1", "check": "node --check app.js && node --check config.js" }
+  "scripts": {
+    "init": "node server/init.mjs",
+    "start": "node server/selfhost.mjs",
+    "dev": "node server/selfhost.mjs",
+    "test": "node server/selfhost.test.mjs",
+    "check": "node --check app.js && node --check config.js && node --check server/selfhost.mjs && node --check server/card.mjs"
+  },
+  "engines": {
+    "node": ">=24.2.0"
+  }
 }
