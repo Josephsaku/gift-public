@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>礼物收件箱</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff9f0;color:#431522;font:16px/1.65 system-ui,sans-serif}
+main{width:min(640px,92%);margin:8vh auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1,h2{font-family:"Songti SC",serif;margin:0}
+h1{font-size:clamp(26px,6vw,34px)}
+h2{font-size:22px}
+article{background:#fff;border:1px solid #eddbc6;border-radius:16px;padding:22px;margin:18px 0;box-shadow:0 5px 14px #67200d08}
+button{font:inherit;cursor:pointer;padding:8px 16px;border-radius:28px;color:#fff;background:#8c1730;border:0}
+footer button{font-size:14px;background:#fff0ec;color:#861730}
+button:disabled{opacity:.6}
+p,time{font-size:14px;color:#815947}
+dl{display:grid;grid-template-columns:5em 1fr;gap:9px}
+dd{margin:0;overflow-wrap:anywhere}dt{color:#835949}
+#status{font-size:16px;padding:24px 0}
+</style>
+<main>
+<header><h1>礼物收件箱</h1><button id="refresh">刷新</button></header>
+<p>仅显示主动提交的收件信息。寄出后请删除。超过 14 天的记录会在下次提交或查看时清理。</p>
+<div id="status" role="status"></div><div id="items"></div>
+</main>
+<script>
+const items=document.querySelector('#items'), statusLine=document.querySelector('#status'), refresh=document.querySelector('#refresh');
+function el(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
+async function load(){
+ refresh.disabled=true;
+ items.replaceChildren();
+ statusLine.textContent='正在查看…';
+ try{
+  const res=await fetch('/items',{cache:'no-store'});
+  if(!res.ok) throw Error();
+  const data=await res.json();
+  statusLine.textContent=data.items.length?'':'还没有人填写收件信息。';
+  for(const row of data.items){
+   const card=el('article',''),dl=el('dl',''),footer=el('footer','');
+   for(const [k,v] of [['礼物',row.gift],['收件人',row.recipient],['手机号',row.phone],['驿站地址',row.station]]) dl.append(el('dt',k),el('dd',v));
+   const del=el('button','删除记录');
+   del.onclick=async()=>{
+    if(!confirm('删除这条收件信息？删除后无法恢复。')) return;
+    del.disabled=true;
+    try{
+     const answer=await fetch('/items/'+row.id,{method:'DELETE'});
+     if(!answer.ok || !(await answer.json()).ok) throw Error();
+     await load();
+    }catch{del.disabled=false;statusLine.textContent='删除失败，请重试。'}
+   };
+   footer.append(el('time',new Date(row.created).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+' 北京时间'),del);
+   card.append(dl,footer);items.append(card);
+  }
+ }catch{statusLine.textContent='暂时无法读取，请确认登录后刷新。'}
+ finally{refresh.disabled=false}
+}
+refresh.onclick=load;
+window.addEventListener('pagehide',()=>items.replaceChildren());
+window.addEventListener('pageshow',load);
+</script>
+</html>

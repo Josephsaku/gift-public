@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#36030c">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>丑东西，借过一下</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="config.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main id="theatre">
+    <div class="footlights" aria-hidden="true"></div>
+    <div class="stars" id="stars" aria-hidden="true"></div>
+    <canvas id="fireworks" aria-hidden="true"></canvas>
+
+    <section class="show" id="show" aria-labelledby="greeting" inert aria-hidden="true">
+      <header>
+        <h2 id="greeting" tabindex="-1">生日快乐</h2>
+      </header>
+      <button id="cake" type="button" aria-label="点一下 Sweetie，再放一轮礼花">
+        <span class="portrait" role="img" aria-label="Sweetie 蜷着爪子，吐着舌头"></span>
+        <img src="assets/cake.webp" alt="点着两支蜡烛、饰有樱桃和粉色猫爪的奶油蛋糕" width="1254" height="1254" draggable="false">
+        <span class="candle left"></span><span class="candle right"></span>
+      </button>
+      <div class="message">
+        <p>Sweetie 和丑东西祝你生日快乐。</p>
+        <p class="aside">哦，还有我。</p>
+      </div>
+      <div class="final-actions">
+        <button id="pick-gift" class="pick-gift" aria-haspopup="dialog" type="button">
+          <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round">
+            <path d="M3 7h18v4H3zM5 11v10h14V11M12 7v14M12 7C9-3 0 6 12 7c3-10 12-1 0 0Z"/>
+          </svg>
+          <span id="gift-label">还有一份礼物</span>
+        </button>
+        <button class="replay" type="button" id="replay">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>
+          重播
+        </button>
+      </div>
+    </section>
+
+    <dialog id="gift-dialog" aria-labelledby="gift-title">
+      <div class="gift-paper">
+        <button id="close-gift" type="button" aria-label="关闭">×</button>
+        <h3 id="gift-title" tabindex="-1">寿星，请挑一件礼物</h3>
+        <form id="gift-form">
+          <fieldset>
+            <legend id="gift-hint">三选一，听你的。</legend>
+            <label class="option">
+              <input type="radio" name="gift" value="山姆大鸡腿" required>
+              <img src="assets/chicken.jpg" alt="" width="500" height="500">
+              <span><strong>山姆大鸡腿</strong><small>今天理直气壮地加鸡腿。</small></span>
+            </label>
+            <label class="option">
+              <input type="radio" name="gift" value="山姆苹果干">
+              <img src="assets/apple.jpg" alt="" width="1000" height="1000">
+              <span><strong>山姆苹果干</strong><small>给工位的抽屉补点货。</small></span>
+            </label>
+            <label class="option">
+              <input type="radio" name="gift" value="无印良品睡眠喷雾">
+              <img src="assets/spray.jpg" alt="" width="757" height="757">
+              <span><strong>无印良品睡眠喷雾</strong><small>今晚，让枕头先香起来。</small></span>
+            </label>
+          </fieldset>
+          <button type="submit" class="confirm-gift" id="confirm-gift" disabled>就选这个</button>
+          <button type="button" class="all-gifts" id="all-gifts">小孩子才做选择</button>
+          <div id="delivery-prompt" hidden>
+            <p>留个方便收快递的驿站就好～</p>
+            <button type="button" class="confirm-gift" id="fill-address">填写收件信息</button>
+            <div class="delivery-links">
+              <button type="button" class="all-gifts" id="later">下次再说</button>
+              <button type="button" class="all-gifts" id="choose-again">重新挑一件</button>
+            </div>
+          </div>
+        </form>
+        <form id="delivery-form" autocomplete="off" hidden>
+          <p id="chosen-name"></p>
+          <label>收件人<input id="recipient" type="text" placeholder="取件时用的称呼就好" maxlength="30" required></label>
+          <label>手机号<input id="phone" type="tel" inputmode="tel" placeholder="方便接收取件码的手机号" maxlength="16" required></label>
+          <label>驿站地址<textarea id="station" rows="2" placeholder="省市区、街道和驿站全名，不用写家里门牌号" maxlength="160" minlength="5" required></textarea></label>
+          <p class="privacy">点提交后，我会看到你选的礼物和收件信息，只用来寄这份礼物。也可以跳过。</p>
+          <p id="delivery-error" role="alert"></p>
+          <button class="confirm-gift" id="send-delivery" type="submit">提交收件信息</button>
+          <button class="all-gifts" id="skip-delivery" type="button">下次再说</button>
+        </form>
+        <div id="delivery-done" hidden>
+          <p>收到啦，等着拆礼物吧！</p>
+          <button type="button" class="confirm-gift" id="finish-delivery">回到生日贺卡</button>
+        </div>
+      </div>
+    </dialog>
+
+    <div class="curtain left" aria-hidden="true"></div>
+    <div class="curtain right" aria-hidden="true"></div>
+    <section class="cover" id="cover" aria-label="幕布前的丑东西">
+      <div class="act" id="act" data-cue="waiting">
+        <div class="stage-floor" aria-hidden="true"></div>
+        <h1 class="speech" id="speech" aria-live="polite" aria-atomic="true">我后面什么都没有。</h1>
+        <button id="open" type="button" aria-label="戳一下背对你的丑东西">
+          <span class="plush" aria-hidden="true"></span>
+          <span class="hint" id="hint">戳一下丑东西</span>
+        </button>
+        <span class="call" aria-hidden="true">喵——</span>
+      </div>
+    </section>
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <button id="sound" type="button" aria-label="庆生音效" aria-pressed="false">
+      <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9h4l5-4v14l-5-4H3z"/><path id="mute" d="m16 10 5 5m0-5-5 5"/><path id="wave" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+      </svg>
+    </button>
+    <noscript>请用浏览器打开并启用 JavaScript。</noscript>
+  </main>
+</body>
+</html>

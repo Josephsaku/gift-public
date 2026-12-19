@@ -1,0 +1,7 @@
+{
+  "name": "sweetie-birthday",
+  "version": "0.2.0",
+  "private": true,
+  "description": "A birthday card from Sweetie",
+  "scripts": { "dev": "python3 -m http.server 4173 --bind 127.0.0.1", "check": "node --check app.js && node --check config.js" }
+}
