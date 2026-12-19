@@ -1,0 +1,9 @@
+.DS_Store
+node_modules/
+dist/
+generated_images/
+
+.env*
+.dev.vars*
+.wrangler/
+*.secret
