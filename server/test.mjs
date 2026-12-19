@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {randomBytes} from 'node:crypto';
 import card from '../dist/card.mjs';
-import admin from '../dist/inbox.mjs';
+
 
 const db=new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('../drizzle/0000_deliveries.sql',import.meta.url),'utf8'));
@@ -15,14 +15,15 @@ const DB={
   },
   batch:async stmts=>stmts.map(s=>s.exec())
 };
-const env={DB,CARD_ORIGIN:'https://card.example',DATA_KEY:randomBytes(32).toString('hex'),INBOX_TOKEN:randomBytes(32).toString('hex')};
+const env={DB,INBOX_OWNER:'owner@example.invalid',CARD_ORIGIN:'https://card.example',DATA_KEY:randomBytes(32).toString('hex'),INBOX_TOKEN:randomBytes(32).toString('hex')};
 const req=(p,init)=>card.fetch(new Request(env.CARD_ORIGIN+p,init),env);
-globalThis.fetch=(url,init)=>card.fetch(new Request(url,init),env);
-const owner=(path='/items',method='GET',origin='https://inbox.example')=>admin.fetch(new Request('https://inbox.example'+path,{method,headers:{origin,'oai-authenticated-user-id':'owner'}}),env);
+const owner=(path='/items',method='GET',origin=env.CARD_ORIGIN,email=env.INBOX_OWNER)=>req('/admin'+path,{method,headers:{origin,'oai-authenticated-user-id':'owner','oai-authenticated-user-email':email}});
 const submit=(data,origin=env.CARD_ORIGIN)=>req('/api/deliveries',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(data)});
 const form={id:crypto.randomUUID(),recipient:'测试',station:'测试区虚拟驿站',gift:'无印良品睡眠喷雾',phone:'1'+'30'+'0'.repeat(8)};
-assert.equal((await req('/internal/inbox')).status,403);
-assert.equal((await admin.fetch(new Request('https://inbox.example/items'),env)).status,403);
+assert.equal((await req('/admin')).status,302);
+assert.equal((await req('/admin/items')).status,403);
+assert.equal((await owner('/items','GET',env.CARD_ORIGIN,'someone@example.invalid')).status,403);
+assert.equal((await owner('')).status,200);
 assert.equal((await req('/api/deliveries')).status,404);
 assert.equal((await submit(form,'https://other.example')).status,403);
 assert.equal((await submit({...form,phone:'000'})).status,400);

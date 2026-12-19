@@ -1,5 +1,6 @@
 // The build inserts the self-contained card. Secrets are supplied at runtime.
 const page = __CARD_HTML__;
+const inbox = __ADMIN_HTML__;
 const headers = {
   'Cache-Control':'private, no-store',
   'Referrer-Policy':'no-referrer',
@@ -69,17 +70,33 @@ async function handle(request, env) {
     const previous = await env.DB.prepare('SELECT id FROM deliveries WHERE id=? AND source=?').bind(data.id,source).first();
     return previous ? result(200,{ok:true}) : result(429);
   }
-  if(path==='/internal/inbox' || path.startsWith('/internal/inbox/')) {
-    if(request.headers.get('X-Inbox-Key')!==env.INBOX_TOKEN) return result(403);
-    if(path==='/internal/inbox' && request.method==='GET') {
+  if(path==='/admin' || path.startsWith('/admin/')) {
+    // Only the hosting gateway can supply the verified identity headers.
+    const email = request.headers.get('oai-authenticated-user-email')?.toLowerCase();
+    const authenticated = request.headers.get('oai-authenticated-user-id') && email;
+    if(!authenticated && path==='/admin' && request.method==='GET') {
+      return new Response(null,{status:302,headers:{...headers,Location:'/signin-with-chatgpt?return_to=%2Fadmin'}});
+    }
+    if(!authenticated || email!==env.INBOX_OWNER) return result(403);
+    if(path==='/admin' && request.method==='GET') {
+      return new Response(inbox,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
+    }
+    if(path==='/admin/items' && request.method==='GET') {
       const [,list] = await env.DB.batch([
         env.DB.prepare('DELETE FROM deliveries WHERE created < ?').bind(now-14*day),
         env.DB.prepare('SELECT id,created,payload FROM deliveries ORDER BY created DESC')
       ]);
-      return result(200,{items:list.results});
+      const key = await crypto.subtle.importKey('raw',hex(env.DATA_KEY),'AES-GCM',false,['decrypt']);
+      const items = await Promise.all(list.results.map(async ({id,created,payload})=>{
+        const bytes = Uint8Array.from(atob(payload),c=>c.charCodeAt(0));
+        const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:enc.encode(id)},key,bytes.slice(12));
+        return {...JSON.parse(new TextDecoder().decode(plain)),created};
+      }));
+      return result(200,{items});
     }
-    const id = path.slice('/internal/inbox/'.length);
-    if(request.method==='DELETE' && uuid.test(id)) {
+    const id = path.slice('/admin/items/'.length);
+    if(request.method==='DELETE' && path.startsWith('/admin/items/') && uuid.test(id)) {
+      if(request.headers.get('origin')!==url.origin) return result(403);
       await env.DB.prepare('DELETE FROM deliveries WHERE id=?').bind(id).run();
       return result(200,{ok:true});
     }

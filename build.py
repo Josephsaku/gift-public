@@ -31,7 +31,7 @@ target = OUT / 'birthday-preview.html'
 target.write_text(html, encoding='utf-8')
 print(f'Built {target.name} ({target.stat().st_size:,} bytes)')
 with zipfile.ZipFile(OUT / 'sweetie-source.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
-    for name in ['.gitignore', 'server/build.py', 'server/card.mjs', 'server/inbox.mjs',
+    for name in ['.gitignore', 'server/build.py', 'server/card.mjs', 
                  'server/inbox.html', 'server/test.mjs', 'drizzle/0000_deliveries.sql', 'index.html', 'styles.css', *scripts, 'package.json', 'PLAN.md', 'README.md', 'build.py', *assets]:
         archive.write(ROOT / name, 'gift/' + name)
 print('Built sweetie-source.zip')

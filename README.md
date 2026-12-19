@@ -23,9 +23,9 @@
 
 ## 可选的寄送功能
 
-两个独立的 Cloudflare Worker 分别提供贺卡与私有收件箱。静态版不展示寄送表单。公开仓库不包含运行密钥、收件数据或站点配置。
+同一个 Worker 提供公开贺卡与仅限所有者访问的收件箱。静态版不展示寄送表单。仓库不含运行密钥、收件数据或账号配置。
 
-1. 运行 `python3 build.py` 和 `python3 server/build.py`，生成 `dist/card.mjs` 和 `dist/inbox.mjs`。使用 Node.js 24 运行 `node server/test.mjs` 做本地集成测试。
-2. 给贺卡 Worker 绑定 D1 数据库 `DB`，部署前应用 `drizzle/0000_deliveries.sql`。给两个 Worker 配置相同的两项服务端机密 `INBOX_TOKEN` 和 `DATA_KEY`。每项独立生成 32 个随机字节，使用十六进制表示。不要把值写入源码或网页。
-3. 收件箱 Worker 必须部署在仅站点所有者可登录的独立站点上，由宿主验证身份并写入可信的 `oai-authenticated-user-id`。如果自行托管，请先接入等效的所有者身份校验，并拦截外部伪造的身份头。设置 `CARD_ORIGIN` 为贺卡的 HTTPS 源地址，不带末尾斜杠。
+1. 运行 `python3 build.py` 和 `python3 server/build.py`，生成 `dist/card.mjs`。使用 Node.js 24 运行 `node server/test.mjs` 做本地集成测试。
+2. 绑定 D1 数据库 `DB`，部署前应用 `drizzle/0000_deliveries.sql`。配置两项服务端机密 `INBOX_TOKEN` 和 `DATA_KEY`。分别独立生成 32 个随机字节，以十六进制表示，用于请求限流标识和数据加密。
+3. 通过服务端机密 `INBOX_OWNER` 指定站点所有者的登录邮箱（小写）。仅在宿主验证身份并安全注入 `oai-authenticated-user-id` 和 `oai-authenticated-user-email` 时启用收件箱。若自行托管，先接入等效的身份校验并确保外部请求不能伪造身份头。后台路径为 `/admin`。
 4. 仅在确认提交时发送礼物选项、取件称呼、手机号和驿站地址。数据库保存加密内容和限流所需的临时来源标识。寄出后请在收件箱删除记录。超过 14 天的记录在下次有效提交或读取时清理。更换数据密钥前先处理未完成的记录。

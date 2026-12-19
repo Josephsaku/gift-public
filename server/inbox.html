@@ -33,7 +33,7 @@ async function load(){
  items.replaceChildren();
  statusLine.textContent='正在查看…';
  try{
-  const res=await fetch('/items',{cache:'no-store'});
+  const res=await fetch('/admin/items',{cache:'no-store'});
   if(!res.ok) throw Error();
   const data=await res.json();
   statusLine.textContent=data.items.length?'':'还没有人填写收件信息。';
@@ -45,7 +45,7 @@ async function load(){
     if(!confirm('删除这条收件信息？删除后无法恢复。')) return;
     del.disabled=true;
     try{
-     const answer=await fetch('/items/'+row.id,{method:'DELETE'});
+     const answer=await fetch('/admin/items/'+row.id,{method:'DELETE'});
      if(!answer.ok || !(await answer.json()).ok) throw Error();
      await load();
     }catch{del.disabled=false;statusLine.textContent='删除失败，请重试。'}
